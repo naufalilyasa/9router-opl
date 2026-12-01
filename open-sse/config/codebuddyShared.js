@@ -4,6 +4,19 @@
 
 const WORKBUDDY_VERSION = "5.9.3";
 
+// CodeBuddy activity beacon (the official WorkBuddy/CodeBuddy client posts one
+// `chat_request_send` event here after every turn). Kept for the CN lane only:
+// the intl executor does not call it and `providerSpecificData.telemetry` is
+// inert there — see docs/experiments/codebuddy-intl-11140.md. The URL below is
+// the intl host; a CN caller needs its own host, not this constant.
+export const CODEBUDDY_INTL_REPORT_URL = "https://www.codebuddy.ai/v2/report";
+export const CODEBUDDY_TELEMETRY_TIMEOUT_MS = 5_000;
+export const CODEBUDDY_TELEMETRY_MODEL = Object.freeze({
+  id: "deepseek-v4-flash",
+  name: "DeepSeek V4 Flash",
+});
+export const CODEBUDDY_TELEMETRY_INPUT_LENGTH = 12;
+
 export function codeBuddyApiKeyHeaders(apiKey, intl = false) {
   const key = String(apiKey || "").trim();
   return {

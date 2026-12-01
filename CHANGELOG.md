@@ -5,6 +5,10 @@
 - **Antigravity**: rewrite Hermes and OpenClaw prompt fingerprints that Antigravity reports as a bare `RESOURCE_EXHAUSTED` 429, classify that bare 429 as a request-scoped 400, and retry once with the system text moved into the first user turn.
 - **Antigravity**: rewrite Claude Code identity and stock system-prompt sentences that trigger the same fake 429.
 - **Anthropic**: strip Claude Code's `x-anthropic-billing-header` from OpenAI-format system text before caching, matching the Claude-format and Antigravity paths.
+- **CodeBuddy intl**: send the SDK identity block (`X-Stainless-*`, `X-IDE-Version`, `X-Agent-Intent/Purpose`) so the request no longer looks like a silent client; UA and `X-IDE-Type/Name` stay on the IDE claim so the effect on the 403/11140 restriction rate is attributable to this block alone (`docs/experiments/codebuddy-intl-11140.md`).
+- **CodeBuddy intl**: bench a connection for 30 minutes on a `11140` restriction instead of the generic 120 s 403 lock — no restricted connection in the observed window recovered inside two minutes.
+- **CodeBuddy intl (experiment)**: identity header block only (`docs/experiments/codebuddy-intl-11140.md`, arm A). Telemetry stays a CN concern: the device fingerprints of upstream #3257 are read by `copilot.tencent.com` / `galileotelemetry.tencent.com` and have no counterpart on the intl host, so `providerSpecificData.telemetry` is inert on `codebuddy-intl` and no beacon is sent from that lane.
+- **Usage dashboard**: accept a custom `YYYY-MM-DD..YYYY-MM-DD` range in the existing `period` param for stats, chart and the SSE stream, with a date-range picker on `/dashboard/usage`.
 
 # v0.5.119 (2026-11-11)
 

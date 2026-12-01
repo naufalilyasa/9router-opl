@@ -127,6 +127,12 @@ export class CodeBuddyIntlExecutor extends DefaultExecutor {
     super("codebuddy-intl");
   }
 
+  // No telemetry hook here, by decision: the device-fingerprint telemetry of
+  // upstream PR #3257 belongs to the CN lane (copilot.tencent.com /
+  // galileotelemetry.tencent.com) and has no counterpart on the intl host.
+  // `providerSpecificData.telemetry` is deliberately inert on this provider —
+  // see docs/experiments/codebuddy-intl-11140.md, arm B (withdrawn).
+
   // The intl gateway's channel verification rejects any request that does not
   // carry the X-Conversation-* header family the official IDE sends on every
   // turn. The derivation rules live in withConversationHeaders above.
