@@ -345,6 +345,32 @@ function loadDaysInRange(adapter, maxDays) {
   return adapter.all(`SELECT dateKey, data FROM usageDaily WHERE dateKey >= ? ORDER BY dateKey ASC`, [cutoffKey]);
 }
 
+const ENUM_PERIODS = new Set(["today", "24h", "7d", "30d", "60d", "all"]);
+const PERIOD_RANGE_RE = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
+const MAX_RANGE_DAYS = 366;
+
+// Custom range period is encoded as "YYYY-MM-DD..YYYY-MM-DD" so every consumer
+// (stats, chart, SSE) keeps the single existing `period` param.
+export function parsePeriodRange(period) {
+  const m = PERIOD_RANGE_RE.exec(period || "");
+  if (!m) return null;
+  const [from, to] = [m[1], m[2]];
+  const days = Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000) + 1;
+  if (!Number.isFinite(days) || days < 1 || days > MAX_RANGE_DAYS) return null;
+  return { from, to, days };
+}
+
+export function isValidUsagePeriod(period) {
+  return ENUM_PERIODS.has(period) || !!parsePeriodRange(period);
+}
+
+function loadDaysBetween(adapter, from, to) {
+  return adapter.all(
+    `SELECT dateKey, data FROM usageDaily WHERE dateKey >= ? AND dateKey <= ? ORDER BY dateKey ASC`,
+    [from, to]
+  );
+}
+
 export async function getUsageStats(period = "all") {
   const db = await getAdapter();
 
@@ -447,12 +473,13 @@ export async function getUsageStats(period = "all") {
     }
   }
 
-  const useDailySummary = period !== "24h" && period !== "today";
+  const range = parsePeriodRange(period);
+  const useDailySummary = !!range || (period !== "24h" && period !== "today");
 
   if (useDailySummary) {
     const periodDays = { "7d": 7, "30d": 30, "60d": 60 };
-    const maxDays = periodDays[period] || null;
-    const dayRows = loadDaysInRange(db, maxDays);
+    const maxDays = range ? null : (periodDays[period] || null);
+    const dayRows = range ? loadDaysBetween(db, range.from, range.to) : loadDaysInRange(db, maxDays);
 
     for (const dr of dayRows) {
       const dateKey = dr.dateKey;
@@ -546,10 +573,12 @@ export async function getUsageStats(period = "all") {
     // day-level lastUsed from usageDaily. Upgrade to a materialized per-key
     // MAX(timestamp) table if exact old timestamps ever matter.
     const OVERLAY_WINDOW_MS = 2 * 86400000;
-    const overlayCutoff = Math.max(
-      maxDays ? Date.now() - maxDays * 86400000 : 0,
-      Date.now() - OVERLAY_WINDOW_MS
-    );
+    const overlayCutoff = range
+      ? new Date(`${range.from}T00:00:00`).getTime()
+      : Math.max(
+        maxDays ? Date.now() - maxDays * 86400000 : 0,
+        Date.now() - OVERLAY_WINDOW_MS
+      );
     const histRows = db.all(
       `SELECT timestamp, provider, model, connectionId, apiKey, endpoint FROM usageHistory WHERE timestamp >= ?`,
       [new Date(overlayCutoff).toISOString()]
@@ -726,6 +755,26 @@ export async function getChartData(period = "7d") {
   }
 
   const labelFn = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+  const range = parsePeriodRange(period);
+  if (range) {
+    const rangeDayMap = {};
+    for (const r of loadDaysBetween(db, range.from, range.to)) rangeDayMap[r.dateKey] = parseJson(r.data, {});
+    const rangeStart = new Date(`${range.from}T00:00:00`);
+
+    return Array.from({ length: range.days }, (_, i) => {
+      const d = new Date(rangeStart);
+      d.setDate(d.getDate() + i);
+      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const dayData = rangeDayMap[dateKey];
+      return {
+        label: labelFn(d),
+        tokens: dayData ? (dayData.promptTokens || 0) + (dayData.completionTokens || 0) : 0,
+        cost: dayData ? (dayData.cost || 0) : 0,
+        requests: dayData ? (dayData.requests || 0) : 0,
+      };
+    });
+  }
 
   if (period === "all") {
     const dayRows = loadDaysInRange(db, null);

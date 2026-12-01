@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { getChartData } from "@/lib/usageDb";
-
-const VALID_PERIODS = new Set(["today", "24h", "7d", "30d", "60d", "all"]);
+import { getChartData, isValidUsagePeriod } from "@/lib/usageDb";
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const period = searchParams.get("period") || "7d";
 
-    if (!VALID_PERIODS.has(period)) {
+    if (!isValidUsagePeriod(period)) {
       return NextResponse.json({ error: "Invalid period" }, { status: 400 });
     }
 

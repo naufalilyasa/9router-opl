@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUsageStats } from "@/lib/usageDb";
-
-const VALID_PERIODS = new Set(["today", "24h", "7d", "30d", "60d", "all"]);
+import { getUsageStats, isValidUsagePeriod } from "@/lib/usageDb";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +8,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const period = searchParams.get("period") || "7d";
 
-    if (!VALID_PERIODS.has(period)) {
+    if (!isValidUsagePeriod(period)) {
       return NextResponse.json({ error: "Invalid period" }, { status: 400 });
     }
 

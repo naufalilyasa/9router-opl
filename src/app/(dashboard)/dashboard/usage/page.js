@@ -28,6 +28,22 @@ function UsageContent() {
   const router = useRouter();
 
   const [period, setPeriod] = useState("today");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+
+  const handlePeriodChange = (value) => {
+    setPeriod(value);
+    setFrom("");
+    setTo("");
+  };
+
+  const handleDateChange = (which, value) => {
+    const nextFrom = which === "from" ? value : from;
+    const nextTo = which === "to" ? value : to;
+    setFrom(nextFrom);
+    setTo(nextTo);
+    if (nextFrom && nextTo && nextFrom <= nextTo) setPeriod(`${nextFrom}..${nextTo}`);
+  };
 
   const tabFromUrl = searchParams.get("tab");
   const activeTab = tabFromUrl && ["overview", "logs", "details"].includes(tabFromUrl)
@@ -55,13 +71,34 @@ function UsageContent() {
           className="w-full sm:w-auto"
         />
         {activeTab === "overview" && (
-          <SegmentedControl
-            options={PERIODS}
-            value={period}
-            onChange={setPeriod}
-            size="sm"
-            className="w-full sm:w-auto"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              options={PERIODS}
+              value={period}
+              onChange={handlePeriodChange}
+              size="sm"
+              className="w-full sm:w-auto"
+            />
+            <div className="flex items-center gap-1">
+              <input
+                type="date"
+                aria-label="From date"
+                value={from}
+                max={to || undefined}
+                onChange={(e) => handleDateChange("from", e.target.value)}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text-main"
+              />
+              <span className="text-sm text-text-muted">–</span>
+              <input
+                type="date"
+                aria-label="To date"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => handleDateChange("to", e.target.value)}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text-main"
+              />
+            </div>
+          </div>
         )}
       </div>
 
