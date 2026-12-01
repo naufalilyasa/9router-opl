@@ -65,10 +65,12 @@ describe("checkFallbackError — request-scoped vs account-scoped failures", () 
       expect(result.cooldownMs).toBe(120000);
     });
 
-    it("pins codebuddy-intl 403 'request illegal' (ban / 11140) to status 403 cooldown (120s)", () => {
+    it("benches codebuddy-intl 403 'request illegal' (restriction / 11140) for 30 minutes", () => {
+      // Not the 120s 403 default: observed restrictions did not lift inside the
+      // window. The provider-scoped 11140 rule runs before the status rules.
       const result = checkFallbackError(403, '{"code":11140,"msg":"request illegal"}', 0, "codebuddy-intl");
       expect(result.shouldFallback).toBe(true);
-      expect(result.cooldownMs).toBe(120000);
+      expect(result.cooldownMs).toBe(30 * 60 * 1000);
     });
 
     it("does not fall back for other providers returning 'request illegal'", () => {

@@ -1,6 +1,13 @@
 // CodeBuddy international (codebuddy.ai) — mirrors codebuddy-cn registry shape,
 // swapping the Tencent CN domain for the .ai endpoint set. All OAuth/plugin URLs
 // use the /v2/plugin prefix with platform=ide (CN uses platform=CLI).
+
+// Identity values the official client presents. Kept as constants so the UA,
+// X-IDE-* and X-Stainless-* family always agree on one client build.
+const IDE_VERSION = "2.108.1";
+const SDK_PACKAGE_VERSION = "6.25.0";
+const NODE_RUNTIME_VERSION = "v24.11.1";
+
 export default {
   id: "codebuddy-intl",
   alias: "cbai",
@@ -26,12 +33,35 @@ export default {
     // CodeBuddy intl speaks the same unified OpenAI reasoning_effort shape as CN.
     thinkingFormat: "openai",
     headers: {
-      "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
+      "User-Agent": `IDE/${IDE_VERSION} CodeBuddy/${IDE_VERSION}`,
       "X-Product": "SaaS",
       "X-IDE-Type": "IDE",
       "X-IDE-Name": "IDE",
       "x-requested-with": "XMLHttpRequest",
       "x-codebuddy-request": "1",
+      // Full SDK identity the official client sends on top of the IDE headers.
+      // Upstream answers 403 {"code":11140,"msg":"request illegal"} with
+      // "Your account has been restricted due to unusual activity" when it
+      // decides a caller is a silent/bot client; an incomplete identity is one
+      // of the models for that call. Values mirror the identity 9routerx sends
+      // (internal/proxy/executor/codebuddy.go, port of upstream PR #3257).
+      //
+      // Added 2026-12-01 as a single-variable experiment (see
+      // docs/experiments/codebuddy-intl-11140.md): UA and X-IDE-Type/Name are
+      // deliberately unchanged so any movement in the 11140 rate is attributable
+      // to this block and not to a client-type switch.
+      "X-IDE-Version": IDE_VERSION,
+      "X-Private-Data": "false",
+      "X-Stainless-Runtime": "node",
+      "X-Stainless-Runtime-Version": NODE_RUNTIME_VERSION,
+      "X-Stainless-Lang": "js",
+      "X-Stainless-Arch": "x64",
+      "X-Stainless-Os": "Windows",
+      "X-Stainless-Package-Version": SDK_PACKAGE_VERSION,
+      "X-Stainless-Helper-Method": "stream",
+      "X-Stainless-Retry-Count": "0",
+      "X-Agent-Intent": "craft",
+      "X-Agent-Purpose": "conversation",
     },
     auth: {
       combined: true,

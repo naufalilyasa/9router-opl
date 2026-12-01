@@ -1035,7 +1035,19 @@
       "X-IDE-Type": "IDE",
       "X-IDE-Name": "IDE",
       "x-requested-with": "XMLHttpRequest",
-      "x-codebuddy-request": "1"
+      "x-codebuddy-request": "1",
+      "X-IDE-Version": "2.108.1",
+      "X-Private-Data": "false",
+      "X-Stainless-Runtime": "node",
+      "X-Stainless-Runtime-Version": "v24.11.1",
+      "X-Stainless-Lang": "js",
+      "X-Stainless-Arch": "x64",
+      "X-Stainless-Os": "Windows",
+      "X-Stainless-Package-Version": "6.25.0",
+      "X-Stainless-Helper-Method": "stream",
+      "X-Stainless-Retry-Count": "0",
+      "X-Agent-Intent": "craft",
+      "X-Agent-Purpose": "conversation"
     },
     "auth": {
       "combined": true,

@@ -56,11 +56,13 @@ describe("checkFallbackError — scope", () => {
     }
   });
 
-  it("keeps the codebuddy-intl 11140 ban account-scoped through the status rule", () => {
-    // 11140 arrives as 403 with "request illegal"; the provider-scoped text rule
-    // sits after the status rules, so the 403 rule wins and brings scope with it.
+  it("locks a codebuddy-intl 11140 restriction account-wide for 30 minutes", () => {
+    // 11140 arrives as 403 with "request illegal". Nine connections entered this
+    // state and none recorded another success inside the observation window, so
+    // the rule sits ahead of the generic 120s 403 lock and benches the account
+    // long enough that the rotation stops paying the upstream round-trip.
     const result = checkFallbackError(403, '{"code":11140,"msg":"request illegal"}', 0, "codebuddy-intl");
-    expect(result.cooldownMs).toBe(120000);
+    expect(result.cooldownMs).toBe(30 * 60 * 1000);
     expect(result.scope).toBe("account");
   });
 
@@ -78,7 +80,7 @@ describe("markAccountUnavailable — account-wide locks", () => {
     await markAccountUnavailable("cb-banned", 403, '{"code":11140,"msg":"request illegal"}', "codebuddy-intl", "glm-5.2");
 
     expect(writtenUpdate()).toMatchObject({
-      modelLock___all: "2026-10-19T16:02:00.000Z",
+      modelLock___all: "2026-10-19T16:30:00.000Z",
       testStatus: "unavailable",
       errorCode: 403,
     });

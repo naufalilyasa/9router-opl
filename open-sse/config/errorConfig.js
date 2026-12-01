@@ -75,6 +75,16 @@ export const ERROR_RULES = [
   { text: "capacity",                 backoff: true },
   { text: "overloaded",               backoff: true },
 
+  // CodeBuddy intl answers 403 {"code":11140,"msg":"request illegal"} carrying
+  // displayMsg "Your account has been restricted due to unusual activity" — an
+  // account restriction, not a per-request rejection. Observed 2026-11-30..12-01:
+  // nine connections entered this state and none recorded another success inside
+  // the observation window, so the generic 120s 403 account lock retried them far
+  // too early. Matched on the numeric code so 400/11128 channel-verification
+  // blocks (a body-shape problem, not a ban) keep their 120s cooldown.
+  // ponytail: fixed 30 min; revisit when a 11140 restriction is observed to lift.
+  { provider: "codebuddy-intl", text: "11140", cooldownMs: 30 * 60 * 1000, scope: "account" },
+
   // --- Status-based rules (fallback when text doesn't match) ---
   // 401/403 describe the credential, not the model: a rejected key, a revoked
   // grant, an exhausted plan or an account ban answers the same way for every
@@ -88,9 +98,8 @@ export const ERROR_RULES = [
   { status: 429, backoff: true },
 
   // --- Post-status provider-scoped text rules ---
-  // Placed after status rules so account-scoped statuses (e.g. 403 account ban
-  // returning 11140 "request illegal") keep their 120s cooldown rather than
-  // hitting this rule. Matches codebuddy-intl 400 11128 WAF blocks.
+  // Placed after status rules so account-scoped statuses keep their own cooldown
+  // rather than hitting this rule. Matches codebuddy-intl 400 11128 WAF blocks.
   // ponytail: fixed 120s cooldown, upgrade to IP-scoped backoff if upstream block frequency spikes
   { provider: "codebuddy-intl", text: "request illegal", cooldownMs: COOLDOWN.long },
   // FreePI informational errors — not a model/account failure. Locking the model
